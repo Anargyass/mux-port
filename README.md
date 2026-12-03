@@ -25,6 +25,8 @@ Game berjalan tanpa internet dan tanpa instalasi.
 | Spread Spectrum | Pola lompatan frekuensi dan waktunya |
 | CDMA | Kode pengguna, lalu tebak bit dari korelasinya |
 
+Setelah keenam misi selesai, terbuka **Panggilan Darurat**: baca situasinya, lalu pilih teknik yang paling cocok.
+
 Analogi bandara dipakai untuk membantu memahami konsep, bukan menggambarkan sistem penerbangan sungguhan.
 
 ## Pengembangan

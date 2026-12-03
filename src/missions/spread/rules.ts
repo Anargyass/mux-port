@@ -74,7 +74,8 @@ export function createScenario(seed: number): SpreadScenario {
 export const initialInput = (): SpreadInput => ({ rate: null, locks: 0, hintsUsed: 0, sender: null, receiver: null, shift: 0 });
 
 export function checkRate(value: number | null): string | null {
-  return value === null || !Number.isFinite(value) || value <= 0 ? 'Isi dengan angka, misalnya 30.' : null;
+  if (value === null || !Number.isFinite(value) || value <= 0) return 'Isi dengan angka, misalnya 30.';
+  return value > 1000 ? 'Terlalu cepat. Pemancar ini paling banyak melompat 1000 kali per detik.' : null;
 }
 
 /** Pengacau memilih kanal yang paling sering dipakai; kalau semua sama, yang pertama. */

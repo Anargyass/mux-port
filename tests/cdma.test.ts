@@ -105,3 +105,13 @@ test('kode cacat dan kode kembar tidak pernah lolos (300 skenario)', () => {
     }));
   }
 });
+
+test('mengubah kode setelah hasil dibuka mengganti bit dan memotong skor', () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    const s = createScenario(seed);
+    const open = { ...initialInput(s), length: processingGain(s), locks: 1, opened: true };
+    const changed = assignCode(assignCode(open, null, 0), 0, 0);
+    expect(changed).toMatchObject({ opened: false, attempt: 1 });
+    expect(assignCode({ ...open, opened: false }, 0, 0).attempt).toBe(0);
+  }
+});

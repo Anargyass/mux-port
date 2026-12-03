@@ -1,12 +1,13 @@
 /** Pulau bandara saat senja. Semua benda diam digabung menjadi dua mesh supaya ringan. */
 import {
   AdditiveBlending, BackSide, Color, ConeGeometry, CylinderGeometry, DirectionalLight, DoubleSide, Fog,
-  Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion,
+  Group, HemisphereLight, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion,
   ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
 import { createRng } from '../core/random';
 import { TEAM } from '../core/team';
 import { createBanner } from './banner';
+import { createBirds } from './birds';
 import { glow, Kit, lit } from './kit';
 import { createPlane } from './plane';
 import type { Stage } from './stage';
@@ -151,19 +152,26 @@ function trees(): InstancedMesh {
 }
 
 const HORIZON = 0xf0a184;
+/** Senja saat mulai, malam saat semua misi selesai. Cahaya malam tetap cukup untuk membaca misi. */
+const HOURS = {
+  dusk: { low: HORIZON, mid: 0x6b5f9c, top: 0x16244c, sun: 0xffc9a0, sunPower: 2.9, air: 0xb9c8ff, airPower: 1.7 },
+  night: { low: 0x46557f, mid: 0x232f5c, top: 0x0b1330, sun: 0xd3dcff, sunPower: 1.75, air: 0xaab6dc, airPower: 1.45 },
+};
 
-function sky(): Mesh {
+function sky(): Mesh<SphereGeometry, ShaderMaterial> {
   const mat = new ShaderMaterial({
     side: BackSide, depthWrite: false, fog: false,
-    uniforms: { low: { value: new Color(HORIZON) }, mid: { value: new Color(0x6b5f9c) }, top: { value: new Color(0x16244c) } },
+    uniforms: { low: { value: new Color(HORIZON) }, mid: { value: new Color(0x6b5f9c) }, top: { value: new Color(0x16244c) }, night: { value: 0 } },
     vertexShader: 'varying vec3 d; void main(){ d = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-    fragmentShader: `varying vec3 d; uniform vec3 low, mid, top;
+    fragmentShader: `varying vec3 d; uniform vec3 low, mid, top; uniform float night;
       float star(vec2 p){ vec2 i = floor(p); float h = fract(sin(dot(i, vec2(41.3, 289.1))) * 43758.5); vec2 f = fract(p) - .5; return step(.985, h) * smoothstep(.16, .0, length(f)); }
       void main(){
         float h = d.y;
         vec3 c = mix(low, mid, smoothstep(-.02, .16, h));
         c = mix(c, top, smoothstep(.12, .42, h));
         c += star(vec2(atan(d.x, d.z) * 60., h * 70.)) * smoothstep(.15, .35, h) * .8;
+        float moon = distance(d, normalize(vec3(-.4, .135, -1.)));
+        c += night * (vec3(.95, .93, .82) * smoothstep(.034, .031, moon) + vec3(.2, .25, .4) * smoothstep(.2, .03, moon));
         gl_FragColor = vec4(c, 1.);
         #include <colorspace_fragment>
       }`,
@@ -205,7 +213,8 @@ export class Airport {
 
   constructor(stage: Stage) {
     const { scene } = stage;
-    scene.fog = new Fog(HORIZON, 95, 250);
+    const fog = new Fog(HORIZON, 95, 250);
+    scene.fog = fog;
 
     const solid = new Kit();
     const bright = new Kit();
@@ -237,7 +246,8 @@ export class Airport {
     const puffs = clouds();
     scene.add(this.group, water.mesh, dome, puffs, foam);
 
-    scene.add(new HemisphereLight(0xb9c8ff, 0x4d4a6e, 1.7));
+    const air = new HemisphereLight(0xb9c8ff, 0x4d4a6e, 1.7);
+    scene.add(air);
     const sun = new DirectionalLight(0xffc9a0, 2.9);
     sun.position.set(-34, 30, 26);
     sun.castShadow = true;
@@ -247,6 +257,31 @@ export class Airport {
     sun.shadow.normalBias = 0.06;
     scene.add(sun);
     stage.renderer.shadowMap.needsUpdate = true;
+
+    // Lampu hangat yang menyala di bangunan saat papannya disorot
+    const lamp = new Mesh(new CylinderGeometry(5.4, 3.6, 9, 24, 1, true), new ShaderMaterial({
+      transparent: true, blending: AdditiveBlending, depthWrite: false, side: DoubleSide, uniforms: { power: { value: 0 } },
+      vertexShader: 'varying float k; varying vec3 n, v; void main(){ k = 1. - uv.y; vec4 p = modelViewMatrix * vec4(position, 1.); n = normalMatrix * normal; v = -p.xyz; gl_Position = projectionMatrix * p; }',
+      fragmentShader: 'varying float k; varying vec3 n, v; uniform float power; void main(){ float soft = abs(dot(normalize(n), normalize(v))); gl_FragColor = vec4(1., .78, .3, power * k * k * soft * soft * smoothstep(0., .12, 1. - k) * .6); }',
+    }));
+    lamp.scale.set(1, 1, 0.75);
+    this.group.add(lamp);
+    const birds = createBirds(stage);
+    this.birds = birds;
+    scene.add(birds);
+    const tint = new Color();
+    const blend = (target: Color, from: number, to: number) => target.set(from).lerp(tint.set(to), this.hour);
+    const setHour = () => {
+      const { dusk, night } = HOURS;
+      const u = dome.material.uniforms as Record<'low' | 'mid' | 'top', { value: Color }> & { night: { value: number } };
+      for (const k of ['low', 'mid', 'top'] as const) blend(u[k].value, dusk[k], night[k]);
+      u.night.value = MathUtils.smoothstep(this.hour, 0.45, 1);
+      fog.color.copy(u.low.value);
+      blend(sun.color, dusk.sun, night.sun);
+      blend(air.color, dusk.air, night.air);
+      sun.intensity = MathUtils.lerp(dusk.sunPower, night.sunPower, this.hour);
+      air.intensity = MathUtils.lerp(dusk.airPower, night.airPower, this.hour);
+    };
 
     // Lampu sorot menara yang berputar
     const beamMat = new ShaderMaterial({
@@ -289,6 +324,14 @@ export class Airport {
 
     stage.onFrame((dt, t) => {
       water.time.value = t;
+      if (Math.abs(this.hour - this.goal) > 0.001) {
+        this.hour += (this.goal - this.hour) * (1 - Math.exp(-dt * 1.2));
+        setHour();
+      }
+      const power = lamp.material.uniforms.power!;
+      if (this.lit) lamp.position.copy(this.lit);
+      power.value += ((this.lit ? 1 : 0) - power.value) * (1 - Math.exp(-dt * 9));
+      lamp.visible = power.value > 0.01;
       dome.position.copy(stage.camera.position);
       foam.scale.setScalar(1 + Math.sin(t * 0.9) * 0.006);
       beam.rotation.y = t * 0.7;
@@ -312,14 +355,29 @@ export class Airport {
     });
   }
 
+  private hour = 0;
+  private goal = 0;
+  private lit: Vector3 | null = null;
+  private birds: InstancedMesh;
+
+  /** 0 = senja, 1 = malam. */
+  setHour(part: number): void { this.goal = part; }
+
+  /** Menyalakan lampu di dekat bangunan, atau mematikannya. */
+  highlight(sign: readonly number[] | null): void {
+    this.lit = sign && new Vector3(sign[0], 4.9, sign[2]);
+  }
+
   private visitor: Group;
   private beam: Mesh | Group;
 
   /** Mode misi: apron dikosongkan dan pesawat hiasan disembunyikan. */
-  setMission(on: boolean): void {
+  setMission(on: boolean, flyers = !on): void {
     this.parked.visible = !on;
-    this.visitor.visible = !on;
+    this.visitor.visible = flyers;
     this.beam.visible = !on;
+    this.birds.visible = flyers;
+    if (on) this.lit = null;
     this.traffic.visible = !on;
   }
 }

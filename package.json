@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "test": "vitest run",
+    "test": "vitest run --dir tests",
     "build": "tsc --noEmit && vite build && node scripts/rename.mjs",
     "preview": "vite preview"
   },

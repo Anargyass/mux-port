@@ -25,19 +25,27 @@ button { cursor: pointer; }
 .home-head { text-shadow: 0 0 14px #16244ccc, 0 1px 3px #16244c; position: absolute; left: 36px; top: 28px; max-width: 350px; }
 .home-head h1 { font-size: 46px; line-height: 1; letter-spacing: -0.5px; }
 .home-head p { margin-top: 10px; color: #dfe6f8; }
-.home-stars { position: absolute; right: 36px; top: 32px; font-weight: 700; }
+.home-side { position: absolute; right: 36px; top: 30px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; text-shadow: 0 1px 3px #16244c; }
+.home-side .link { align-self: flex-end; color: #dfe6f8; }
+.home-stars { font-weight: 700; }
+.home-head .primary { margin-top: 14px; text-shadow: none; }
+.sign[data-mark='right'] { box-shadow: 0 0 0 4px var(--good); }
+.sign[data-mark='wrong'] { box-shadow: 0 0 0 4px var(--bad); }
+.sign[data-mark='off'] { visibility: hidden; }
 .stars { color: var(--sign); letter-spacing: 1px; }
 .stars i { color: #ffffff3d; font-style: normal; }
 
 /* Papan penunjuk taxiway */
-.sign { display: flex; align-items: stretch; padding: 3px; gap: 0; border: 0; border-radius: 5px; background: #11131a; box-shadow: 0 5px 14px #0a102566; text-align: left; transition: filter .15s; }
+.sign { display: flex; align-items: stretch; padding: 3px; gap: 0; border: 0; border-radius: 5px; background: #11131a; box-shadow: 0 5px 14px #0a102566; text-align: left; transition: filter .15s, box-shadow .15s; }
 .sign b { display: grid; place-items: center; width: 32px; color: var(--sign); font-size: 19px; }
 .sign > span:not(.stars) { display: block; padding: 4px 10px 5px; background: var(--sign); color: #11131a; border-radius: 3px; line-height: 1.2; white-space: nowrap; }
 .sign strong, .sign small { display: block; }
 .sign small { font-size: 12px; }
 .sign .stars { align-self: center; padding: 0 7px; font-size: 13px; }
 .sign::after { content: ''; position: absolute; left: 50%; top: 100%; width: 3px; height: 12px; margin-left: -1px; background: #11131a; }
-.sign:not(:disabled):hover { filter: brightness(1.12); }
+.sign:not(:disabled):hover { filter: brightness(1.12); box-shadow: 0 0 0 3px #ffc72c8c, 0 8px 22px #0a102599; }
+.sign { animation: appear .4s calc(var(--i, 0) * 70ms) backwards; }
+@keyframes appear { from { opacity: 0; } }
 .sign.soon { cursor: default; }
 .sign.soon b { color: #8d98b8; }
 .sign.soon > span { background: #5a678b; color: #f1f4fc; }
@@ -54,6 +62,7 @@ button.home-stars:hover { background: var(--line); }
 .team::backdrop { background: #0a1025a8; }
 .team h2 { font-size: 25px; line-height: 1.2; }
 .team p { margin: 5px 0 14px; color: var(--muted); }
+.team .row { align-items: stretch; }
 .team ul { margin-bottom: 18px; padding: 0; list-style: none; }
 .team li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line); }
 .team li b { font-family: var(--mono); }

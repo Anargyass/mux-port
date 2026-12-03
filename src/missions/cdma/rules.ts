@@ -110,12 +110,13 @@ export function checkLength(value: number | null): string | null {
   return value > 1024 ? 'Terlalu panjang. Paling banyak 1024 chip.' : null;
 }
 
-/** Memasang kartu kode; satu kartu hanya untuk satu petugas. Tebakan lama dihapus. */
+/** Memasang kartu kode; satu kartu hanya untuk satu petugas. Tebakan lama dihapus, dan jawaban yang sudah dibuka tidak berlaku lagi. */
 export const assignCode = (input: CdmaInput, user: number | null, card: number): CdmaInput => ({
   ...input,
   assign: input.assign.map((c, i) => (i === user ? card : c === card ? null : c)),
   guesses: input.guesses.map(() => null),
   opened: false,
+  attempt: input.attempt + (input.opened ? 1 : 0),
 });
 
 export const nextBits = (input: CdmaInput): CdmaInput => ({

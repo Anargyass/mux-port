@@ -1,8 +1,9 @@
 /** Slot abu-abu tidak dipesan siapa pun. Pesawat yang belum dapat slot menunggu di kotak buffer. */
-import { BoxGeometry, Mesh, MeshBasicMaterial, Vector3 } from 'three';
+import { Mesh, Vector3 } from 'three';
 import type { View } from '../../core/game';
 import type { Airport } from '../../scene/airport';
-import { Belt, type BeltSlot } from '../../scene/belt';
+import { Belt, trayGeometry, type BeltSlot } from '../../scene/belt';
+import { SignalMaterial } from '../../scene/kit';
 import { css, cssColor, Props, STATUS } from '../../scene/props';
 import type { Stage } from '../../scene/stage';
 import { FRAMES, type StatInput, type StatResult, type StatScenario } from './rules';
@@ -22,9 +23,9 @@ export function mountScene(stage: Stage, airport: Airport, s: StatScenario): Vie
 
   const gate = s.names.map((_, i) => new Vector3(-21 + i * 6, 0.95, -0.4));
   const parking = (i: number) => new Vector3(-5 - i * 5.4, 0.95, 4.2);
-  const box = new BoxGeometry(4.6, 0.05, 2.6);
+  const box = trayGeometry().scale(4.6, 1, 2.8);
   const boxes = Array.from({ length: s.buffer }, (_, i) =>
-    props.add(new Mesh(box, new MeshBasicMaterial({ color: 0xffc72c, transparent: true, opacity: 0.45 })), parking(i).x, 0.47, 4.2));
+    props.add(new Mesh(box, new SignalMaterial(0xffc72c, 0.75)), parking(i).x, 0.45, 4.2));
   const tags = s.names.map((name, i) => props.tag(cssColor(i), name, () => new Vector3(gate[i]!.x, 3.6, -1.6), 112));
   const buffer = props.tag(css(0xffc72c), 'Buffer', () => new Vector3(6.5, 2.2, 3.6), 130);
   const target = props.tag(css(0xeff3fc), 'Penerima', () => new Vector3(21, 6.4, 6), 170);
@@ -60,7 +61,7 @@ export function mountScene(stage: Stage, airport: Airport, s: StatScenario): Vie
       belt.plane(p.owner, step ? back.clone().lerp(p.spots[step]!, k) : p.spots[0]!, 0, 0.75);
     }
     belt.end();
-    boxes.forEach((b, i) => b.material.color.set(waiting > i ? (waiting >= s.buffer ? STATUS.bad : STATUS.warn) : 0xffc72c));
+    boxes.forEach((b, i) => b.material.tint(waiting > i ? (waiting >= s.buffer ? STATUS.bad : STATUS.warn) : 0xffc72c));
 
     const arrived = slots.filter((x) => x.plane !== null && x.t + Belt.exit <= clock).map((x) => s.names[x.plane!]![0]).join('');
     const key = `${waiting}|${lost}|${[...active].join()}|${arrived}`;

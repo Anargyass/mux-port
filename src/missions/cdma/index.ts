@@ -8,6 +8,7 @@ export const startCdma = startGame({
   id: 'cdma', letter: 'F', code: 'CDMA', delay: 4200,
   goal: () => 'Semua petugas berbicara bersamaan. Pisahkan pesan mereka dengan kode.',
   createScenario, initialInput, evaluate, panel: mountPanel, scene: mountScene,
+  counting: (s, i) => i.length !== processingGain(s),
   report: (s) => ({
     main: 'Menebak bit', calc: 'Menghitung kode',
     formula: ['chip rate ÷ data rate', `= ${s.chipRate} ÷ ${s.dataRate}`, `= ${processingGain(s)} chip per bit`],

@@ -1,8 +1,8 @@
 /** Satu serat optik: cahaya semua server masuk bersamaan, lalu filter di ujung memilih satu panjang gelombang. */
-import { CylinderGeometry, DoubleSide, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
+import { CylinderGeometry, Mesh, MeshBasicMaterial, SphereGeometry, Vector3 } from 'three';
 import type { View } from '../../core/game';
 import type { Airport } from '../../scene/airport';
-import { Kit, lit } from '../../scene/kit';
+import { glass, glow, Kit, lit } from '../../scene/kit';
 import { COLORS, css, Props, STATUS } from '../../scene/props';
 import type { Stage } from '../../scene/stage';
 import { type ServerStatus, type WdmInput, type WdmResult, type WdmScenario } from './rules';
@@ -36,16 +36,20 @@ export function mountScene(stage: Stage, airport: Airport, s: WdmScenario): View
 
   // Lemari server di kedua ujung, dan serat kaca di antaranya
   const rack = new Kit();
+  const lights = new Kit();
   for (const x of [-5.6, 32.6]) {
-    rack.box(2.6, 8.6, 2.4, 0x26345a, x, 0.4, 1.5);
+    props.ground(x, 1.5, 6, 5);
+    rack.box(2.6, 8.6, 2.4, 0x3a4a7a, x, 0.4, 1.5).box(3, 0.3, 2.8, 0x7a88ad, x, 9, 1.5).box(3, 0.3, 2.8, 0x7a88ad, x, 0.4, 1.5);
+    // Lampu kecil di muka lemari
+    for (let r = 0; r < 18; r++) for (let c = 0; c < 3; c++) if ((r * 5 + c * 3) % 4) lights.box(0.34, 0.09, 0.06, [0x7ff0a8, 0x79b8ff, 0xffd48a][(r + c) % 3]!, x - 0.7 + c * 0.7, 1.1 + r * 0.43, 2.76);
     for (let i = 0; i < n; i++) rack.box(2.7, 0.9, 2.5, 0x31426f, x, y(i) - 0.45, 1.5);
   }
   for (const x of [7, 13.5, 20]) rack.box(0.35, 3.2, 0.35, 0x7a88ad, x, 0.4, 1.5);
   props.add(rack.mesh(lit));
-  const glass = new Mesh(new CylinderGeometry(0.85, 0.85, OUT.x - IN.x, 20, 1, true),
-    new MeshBasicMaterial({ color: 0xbfe9ff, transparent: true, opacity: 0.2, side: DoubleSide, depthWrite: false }));
-  glass.rotation.z = Math.PI / 2;
-  props.add(glass, (IN.x + OUT.x) / 2, 4, 1.5);
+  props.add(lights.mesh(glow));
+  const fibreGlass = new Mesh(new CylinderGeometry(0.85, 0.85, OUT.x - IN.x, 20, 1, true), glass(0xbfe9ff, 0.75));
+  fibreGlass.rotation.z = Math.PI / 2;
+  props.add(fibreGlass, (IN.x + OUT.x) / 2, 4, 1.5);
 
   const stick = new CylinderGeometry(1, 1, 1, 6, 1, true);
   const ray = () => props.add(new Mesh(stick, new MeshBasicMaterial({ transparent: true, depthWrite: false })));

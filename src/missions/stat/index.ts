@@ -2,13 +2,14 @@
 import { startGame } from '../../core/game';
 import { formatNumber } from '../../core/number';
 import { mountPanel } from './panel';
-import { createScenario, evaluate, initialInput, utilisation } from './rules';
+import { bestSlots, createScenario, evaluate, initialInput, utilisation } from './rules';
 import { mountScene } from './scene';
 
 export const startStat = startGame({
   id: 'stat', letter: 'D', code: 'Stat TDM', delay: 12000,
   goal: () => 'Slot dipakai siapa pun yang punya data. Sewa slot sesedikit mungkin tanpa paket hilang.',
   createScenario, initialInput, evaluate, panel: mountPanel, scene: mountScene,
+  counting: (s, i) => !i.rush && i.slots === bestSlots(s),
   report: (s, input, r) => ({
     main: 'Slot paling hemat', calc: 'Menghitung utilisasi',
     formula: ['slot terpakai ÷ semua slot × 100%', `= ${r.used} ÷ ${r.total} × 100%`, `= ${formatNumber(utilisation(r.used, r.total))}%`],

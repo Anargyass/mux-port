@@ -2,7 +2,9 @@
  * Seret kartu [data-drag] ke tempat [data-drop].
  * Tiga cara: tahan lalu geser; klik untuk mengambil lalu klik untuk menaruh; atau Enter di kartu lalu Enter di tempatnya.
  */
-interface Held { id: string; ghost: HTMLElement; dx: number; dy: number; x: number; y: number; moved: boolean; carry: boolean }
+import { snap } from './motion';
+
+interface Held { card: HTMLElement; id: string; ghost: HTMLElement; dx: number; dy: number; x: number; y: number; moved: boolean; carry: boolean }
 
 export function dragDrop(root: HTMLElement, onDrop: (item: string, target: string | null) => void): () => void {
   let held: Held | null = null;
@@ -18,22 +20,41 @@ export function dragDrop(root: HTMLElement, onDrop: (item: string, target: strin
     node?.classList.add('over');
   };
 
+  /** Kartu terangkat, dan semua tempat yang bisa diisi menyala. */
+  function lift(): void {
+    if (!held?.ghost.hidden) return;
+    held.ghost.hidden = false;
+    held.card.classList.add('lifted');
+    root.classList.add('dragging');
+  }
+
+  function lower(): void {
+    held?.ghost.remove();
+    held?.card.classList.remove('lifted');
+    root.classList.remove('dragging');
+    held = null;
+    mark(null);
+  }
+
+  function drop(id: string, to: string | null): void {
+    onDrop(id, to);
+    if (to !== null && to !== 'rak') snap(root.querySelector(`[data-drop="${to}"] [data-drag]`));
+  }
+
   function move(e: PointerEvent): void {
     if (!held) return;
     if (!held.moved && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 5) return;
     held.moved = true;
-    held.ghost.hidden = false;
+    lift();
     held.ghost.style.transform = `translate(${e.clientX - held.dx}px, ${e.clientY - held.dy}px)`;
     mark(target(e.clientX, e.clientY));
   }
 
   function release(x: number, y: number): void {
     if (!held) return;
-    const { id, ghost } = held;
-    held = null;
-    ghost.remove();
-    mark(null);
-    onDrop(id, target(x, y)?.dataset.drop ?? null);
+    const { id } = held;
+    lower();
+    drop(id, target(x, y)?.dataset.drop ?? null);
   }
 
   const down = (e: PointerEvent) => {
@@ -58,7 +79,7 @@ export function dragDrop(root: HTMLElement, onDrop: (item: string, target: strin
     ghost.style.transform = `translate(${box.x}px, ${box.y}px)`;
     ghost.hidden = true;
     document.body.append(ghost);
-    held = { id: card.dataset.drag!, ghost, dx: e.clientX - box.x, dy: e.clientY - box.y, x: e.clientX, y: e.clientY, moved: false, carry: false };
+    held = { card, id: card.dataset.drag!, ghost, dx: e.clientX - box.x, dy: e.clientY - box.y, x: e.clientX, y: e.clientY, moved: false, carry: false };
   };
 
   const up = (e: PointerEvent) => {
@@ -68,27 +89,23 @@ export function dragDrop(root: HTMLElement, onDrop: (item: string, target: strin
     if (Math.hypot(e.clientX - held.x, e.clientY - held.y) > 12) release(e.clientX, e.clientY);
     else {
       held.carry = true;
-      held.ghost.hidden = false;
+      lift();
     }
   };
 
-  const cancel = () => {
-    held?.ghost.remove();
-    held = null;
-    mark(null);
-  };
+  const cancel = lower;
 
   const key = (e: KeyboardEvent) => {
     if (e.key === 'Escape') { picked = null; cancel(); }
     if (e.key !== 'Enter' && e.key !== ' ') return;
     cancel();
     const node = e.target as HTMLElement;
-    const drop = node.closest<HTMLElement>('[data-drop]');
+    const place = node.closest<HTMLElement>('[data-drop]');
     const card = node.closest<HTMLElement>('[data-drag]');
-    if (picked !== null && drop) {
+    if (picked !== null && place) {
       const id = picked;
       picked = null;
-      onDrop(id, drop.dataset.drop!);
+      drop(id, place.dataset.drop!);
     } else if (card) {
       picked = card.dataset.drag!;
       root.querySelectorAll('.picked').forEach((n) => n.classList.remove('picked'));

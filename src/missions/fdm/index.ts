@@ -1,9 +1,11 @@
 import type { MissionContext } from '../../core/mission';
+import { difference } from '../../core/game';
 import { formatNumber } from '../../core/number';
 import { record } from '../../core/progress';
 import { createFeedback } from '../../core/sound';
 import { fireworks } from '../../scene/fireworks';
-import { el, stars } from '../../ui/dom';
+import { el } from '../../ui/dom';
+import { award, guide } from '../../ui/motion';
 import { mountPanel } from './panel';
 import { createScenario, evaluate, initialInput, rent, requiredBandwidth, type FdmInput, type FdmResult, type FdmScenario } from './rules';
 import { mountScene } from './scene';
@@ -31,6 +33,7 @@ export function startFdm(ctx: MissionContext): () => void {
     const result = evaluate(s, input);
     panel.render(result, input);
     scene.render(result, input);
+    guide(ctx.panel, input.rented === null || result.signals.some((x) => x.status === 'terpotong'), result.passed);
     if (settled && !timer) {
       const broken = input.rented !== null && result.signals.some((x) => x.status === 'rusak' || x.status === 'derau');
       feedback(result.signals.filter((x) => x.status === 'jernih').length, broken ? result.reason : '', result.passed);
@@ -40,12 +43,17 @@ export function startFdm(ctx: MissionContext): () => void {
     panel.lock();
     scene.land(result);
     const isRecord = record('fdm', { score: result.score!.total, stars: result.score!.stars });
-    timer = window.setTimeout(() => {
+    const show = () => {
+      clearTimeout(timer);
+      skip.remove();
       panel.dispose();
       if (result.score!.stars === 3) fireworks(ctx.stage);
       ctx.panel.replaceChildren(report(ctx, s, input, result, isRecord));
       ctx.panel.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
-    }, 3200);
+    };
+    const skip = el('button', { class: 'primary skip', type: 'button', onclick: show }, 'Lihat skor');
+    ctx.hud.querySelector('.bar')!.append(skip);
+    timer = window.setTimeout(show, 3200);
   }
 
   update(input, false);
@@ -64,8 +72,7 @@ function report(ctx: MissionContext, s: FdmScenario, input: FdmInput, result: Fd
   const line = (name: string, value: number, max: number) => el('div', {}, el('dt', {}, name), el('dd', {}, `${value}/${max}`));
   return el('div', { class: 'report' },
     el('section', {},
-      stars(score.stars),
-      el('p', { class: 'score' }, String(score.total), el('small', {}, isRecord ? ' poin, rekor baru' : ' poin')),
+      ...award(score, isRecord),
       el('dl', {},
         line('Pita hemat', score.efficiency, 50),
         line('Tanpa sewa ulang', score.calculation, 30),
@@ -79,7 +86,8 @@ function report(ctx: MissionContext, s: FdmScenario, input: FdmInput, result: Fd
     el('section', {},
       el('h2', {}, 'Itulah FDM'),
       el('p', {}, 'Semua instruksi dikirim pada saat yang sama, di frekuensi yang berbeda. Yang bergantian hanya runway-nya.'),
-      el('p', { class: 'note' }, 'WDM memakai cara yang sama untuk cahaya di serat optik. Ini model belajar: di bandara nyata, pesawat bergantian memakai satu frekuensi.')),
+      difference('fdm'),
+      el('p', { class: 'note' }, 'Ini model belajar: di bandara nyata, pesawat bergantian memakai satu frekuensi.')),
     el('section', { class: 'actions' },
       el('button', { class: 'primary', type: 'button', onclick: () => ctx.restart() }, 'Main lagi, angka baru'),
       el('button', { type: 'button', onclick: () => ctx.exit() }, 'Kembali ke bandara')));

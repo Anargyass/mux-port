@@ -9,6 +9,7 @@ export const startSync = startGame({
   id: 'sync', letter: 'C', code: 'Sync TDM', delay: 16000,
   goal: () => 'Satu runway dipakai bergantian. Susun giliran tetap supaya semua pesan utuh.',
   createScenario, initialInput, evaluate, panel: mountPanel, scene: mountScene,
+  counting: (s, i, r) => i.link === null || (i.link < requiredLink(s) && !r.statuses.includes('terlantar')),
   report: (s, _, r) => ({
     main: 'Link tidak boros', calc: 'Menghitung link',
     formula: ['jumlah sumber × laju tiap sumber', `= ${s.sources.length} × ${s.rate}`, `= ${requiredLink(s)} kbps`],

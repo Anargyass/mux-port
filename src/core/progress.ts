@@ -8,6 +8,12 @@ try { memory = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Record<string, B
 
 export const best = (id: string): Best | undefined => memory[id];
 
+/** Menghapus semua bintang; setelan suara tidak ikut. */
+export function clearProgress(): void {
+  memory = {};
+  try { localStorage.removeItem(KEY); } catch { /* memori */ }
+}
+
 /** Mengembalikan true kalau ini rekor baru. */
 export function record(id: string, result: Best): boolean {
   const old = memory[id];

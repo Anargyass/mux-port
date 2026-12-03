@@ -45,7 +45,19 @@ test('filter yang meleset mengurangi skor', () => {
   i = placeFilter(base, i, 0, 0) as typeof i;
   expect(i.misses).toBe(1);
   expect(placeFilter(base, i, null, 0).filters[0]).toBe(null);
-  expect(placeLaser(i, 1, 0).lasers).toEqual([null, 0, 2]);
+  expect(placeLaser(base, i, 1, 0).lasers).toEqual([null, 0, 2]);
+});
+
+test('filter dulu lalu coba-coba laser tetap dihitung meleset', () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    const s = createScenario(seed);
+    const fits = (l: number) => Math.abs(wavelength(s.lasers[l]!) - s.filters[0]!) <= 1;
+    let i = placeFilter(s, initialInput(s), 0, 0);
+    expect(i.misses).toBe(0);
+    s.lasers.forEach((_, l) => { i = placeLaser(s, i, 0, l); });
+    expect(i.misses, `seed ${seed}`).toBe(s.lasers.filter((_, l) => !fits(l)).length);
+    expect(placeLaser(s, i, null, s.lasers.length - 1).misses).toBe(i.misses);
+  }
 });
 
 test('λ salah disebut segera setelah dikunci, sebelum laser dipasang', () => {

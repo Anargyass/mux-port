@@ -19,18 +19,20 @@ export function mountScene(stage: Stage, airport: Airport, s: CdmaScenario): Vie
   const centre = -10;
   const x = (i: number) => centre + (i - n / 2) * gap;
   const step = 7 / chips;
-  stage.fly({ eye: new Vector3(centre, 10, 40), look: new Vector3(centre, 5.8, 0), fov: 23, aspect: (n + 1) * gap / 16 });
+  stage.fly({ eye: new Vector3(centre + 8, 13, 39), look: new Vector3(centre, 5.6, 0), fov: 23.5, aspect: (n + 1) * gap / 15.4 });
 
   const lanes = s.users.map((name, i) => {
-    const bars = new Bars(chips, step, COLORS[i]!, 1.15);
+    const bars = new Bars(chips, step, COLORS[i]!, 1.15, 1.15, COLORS[i]!);
     props.add(bars.group, x(i), 6.6, 1);
-    const person = props.add(createPerson(COLORS[i]!), x(i) - 0.3, 0.44, 1.6);
+    props.ground(x(i), 0.6, 9, 2.6);
+    const person = props.add(createPerson(COLORS[i]!), x(i) - 0.3, 0.44, 2.7);
     const tag = props.tag(cssColor(i), name, () => new Vector3(x(i), 8.6, 1), 168);
     return { bars, person, tag };
   });
-  const sum = new Bars(chips, step, STATUS.off, 0.95);
+  const sum = new Bars(chips, step, STATUS.off, 0.95, n * 0.95, 0xffc72c);
+  props.ground(x(n), 0.6, 10, 3);
   props.add(sum.group, x(n), 6.6, 1);
-  const air = props.tag(css(0xeff3fc), 'Di udara', () => new Vector3(x(n), 6.6 + n * 0.95 + 0.8, 1), 168);
+  const air = props.tag(css(0xeff3fc), 'Di udara', () => new Vector3(x(n), 6.6 + n * 0.95 + 0.7, 1), 168);
 
   for (let i = 0; i < n; i++) props.sign(i === n - 1 ? '=' : '+', new Vector3(x(i) + gap / 2, 5.6, 1));
 
@@ -66,7 +68,7 @@ export function mountScene(stage: Stage, airport: Airport, s: CdmaScenario): Vie
       sum.jitter = any && !ready ? 0.8 : 0;
       air.set('', any ? 'semua dijumlahkan' : 'belum ada sinyal');
     },
-    finish() { won = 0; sum.material.color.set(STATUS.good); },
+    finish() { won = 0; sum.material.tint(STATUS.good); },
     dispose: () => props.dispose(),
   };
 }

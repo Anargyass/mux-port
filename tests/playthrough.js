@@ -84,7 +84,7 @@
     muxport.stage.advance(0.5);
     if ($('.skip')) $('.skip').click();
     for (let i = 0; i < 50 && !$('.report'); i++) await wait(100);
-    const score = $('.report .score')?.textContent ?? `GAGAL (${$('.reason')?.textContent})`;
+    const score = $('.report .score')?.getAttribute('aria-label') ?? `GAGAL (${$('.reason')?.textContent})`;
     return `${play[m].name} ${score}`;
   };
 
@@ -94,6 +94,7 @@
       for (let m = 0; m < play.length; m++) {
         out.push(await playOne(m));
         $('.back').click();
+        $$('dialog[open]').forEach((d) => d.close()); // layar penutup setelah misi keenam
         await wait(60);
       }
       const { geometries, textures } = muxport.stage.renderer.info.memory;

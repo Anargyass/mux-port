@@ -16,6 +16,18 @@ export function showTeam(finished: string | null = null): void {
   dialog.showModal();
 }
 
+export function confirmReset(reset: () => void): void {
+  const dialog = el('dialog', { class: 'team', 'aria-labelledby': 'reset-title' },
+    el('h2', { id: 'reset-title' }, 'Mulai dari awal?'),
+    el('p', {}, 'Semua bintang dan rekor di laptop ini dihapus. Ini tidak bisa dibatalkan.'),
+    el('form', { method: 'dialog', class: 'row' },
+      el('button', { class: 'toggle', autofocus: true }, 'Batal'),
+      el('button', { class: 'primary', onclick: reset }, 'Hapus progres')));
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
 export function watermark(): HTMLElement {
   const sound = el('button', { class: 'sound', type: 'button' });
   const show = () => {

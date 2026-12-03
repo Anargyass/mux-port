@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { parseNumber } from '../src/core/number';
 import {
   checkRate, createScenario, evaluate, hopRate, HOPS, initialInput, type SpreadInput, type SpreadScenario,
 } from '../src/missions/spread/rules';
@@ -51,6 +52,9 @@ test('hitungan salah disebut bersama masalah pola', () => {
 test('input lompatan', () => {
   for (const v of [null, NaN, 0, -1]) expect(checkRate(v)).toBeTruthy();
   expect(checkRate(250)).toBeNull();
+  // "1.000" dibaca seribu: boleh dikunci dan dinilai salah. Angka mustahil ditolak tanpa penalti.
+  expect(checkRate(parseNumber('1.000'))).toBeNull();
+  expect(checkRate(parseNumber('99999999999'))).toContain('Terlalu cepat');
 });
 
 test('300 skenario: hanya pola lebar, sama, dan sewaktu yang menang', () => {

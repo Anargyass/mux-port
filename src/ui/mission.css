@@ -17,7 +17,7 @@
 .craft:is([data-status='rusak'], [data-status='terpotong']) :is(.state, .msg) { color: #ff9a9a; }
 
 #console { flex: none; background: var(--panel); border-top: 3px solid var(--sign); }
-.fdm { display: grid; grid-template-columns: 316px minmax(0, 1fr); gap: 26px; padding: 14px 22px 12px; min-height: 262px; }
+.fdm { display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: 12px; padding: 8px 12px; min-height: 262px; }
 .rent { display: flex; flex-direction: column; gap: 6px; }
 .facts { display: grid; gap: 1px; margin-bottom: 3px; }
 .facts div, .report dl div { display: flex; justify-content: space-between; gap: 12px; }
@@ -55,7 +55,7 @@
 .strip[data-status='derau'] { background: #ffdfb8; }
 
 /* Laporan */
-.report { display: grid; grid-template-columns: 210px 1fr 1.25fr 210px; gap: 30px; padding: 18px 24px 20px; }
+.report { display: grid; grid-template-columns: 222px 1.12fr 1.5fr 200px; gap: 30px; padding: 18px 24px 20px; }
 .report h2 { margin-bottom: 6px; font-size: 17px; }
 .report .stars { font-size: 25px; line-height: 1.1; }
 .report .score { margin-bottom: 6px; font-size: 38px; font-weight: 700; line-height: 1.15; }
@@ -67,14 +67,42 @@
 .report .actions button:not(.primary):hover { background: var(--line); }
 
 @media (max-width: 1180px) {
-  .fdm { grid-template-columns: 280px minmax(0, 1fr); gap: 18px; padding-inline: 14px; }
+  .fdm { grid-template-columns: 290px minmax(0, 1fr); }
   .report { grid-template-columns: 170px 1fr 1.2fr 180px; gap: 18px; font-size: 13.5px; }
   .bar p { font-size: 13px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
 
 /* Bagian bersama misi lain */
-.ctl { display: grid; grid-template-columns: 316px minmax(0, 1fr); gap: 26px; padding: 14px 22px 12px; min-height: 262px; }
+.ctl { display: grid; grid-template-columns: 336px minmax(0, 1fr); gap: 12px; padding: 8px 12px; min-height: 262px; }
+
+/* Langkah aktif: bagian yang harus dikerjakan sekarang lebih terang, dan hanya di situ ada tombol kuning. */
+.rent, .spectrum { padding: 8px 12px; border-radius: 8px; transition: background .25s, box-shadow .25s; }
+[data-step='hitung'] .rent, [data-step='atur'] .spectrum { --raised: #35509a; --line: #5570bd; background: #20356d; box-shadow: 0 0 0 2px #4d69b8, 0 6px 18px #0a102566; }
+.line .slot { display: flex; align-items: center; }
+:is([data-step='atur'], [data-step='selesai']) .rent .primary, [data-step='selesai'] .spectrum .primary { background: var(--raised); color: var(--text); }
+[data-step='atur'] .rent .primary:hover:not(:disabled) { background: var(--line); }
+[data-step='hitung'] .unit { border-color: var(--sign); box-shadow: 0 0 0 3px #ffc72c33; }
+[data-step='atur'] .slot:not(:has(*)) { color: #ffe08a; }
+.reason { font-size: 16.5px; line-height: 1.35; }
+
+/* Menyeret */
+.card, .strip { box-shadow: 0 2px 0 #0a102559; }
+.card:hover:not(:disabled, .still) { translate: 0 -2px; box-shadow: 0 5px 10px #0a102573; }
+.card { transition: translate .12s, box-shadow .12s, opacity .12s; }
+.card.lifted { opacity: .3; }
+.ghost { scale: 1.1; rotate: -2.5deg; animation: lift .16s ease-out; }
+.strip.held { scale: 1.06; }
+@keyframes lift { from { scale: 1; rotate: 0deg; } }
+.dragging [data-drop]:not([data-drop='rak']):not(.over) { box-shadow: inset 0 0 0 2px #ffc72c66; }
+.dragging [data-drop].over { background-color: #4a4a3c; }
+button:active:not(:disabled) { translate: 0 1px; }
+
+/* Bintang laporan */
+.award :is(b, i) { display: inline-block; }
+.award b { animation: star .42s calc(var(--i) * .2s + .15s) cubic-bezier(.2, 1.6, .5, 1) backwards; }
+@keyframes star { from { opacity: 0; scale: 2.4; rotate: -50deg; } }
+
 .craft .msg[hidden] { display: none; }
 .craft[data-tone='good'] .state { color: var(--good); }
 .craft[data-tone='warn'] .state { color: var(--warn); }
@@ -84,7 +112,7 @@
 .card:disabled, .card.still { cursor: default; }
 .card.still { display: inline-grid; place-items: center; background: #c8cfdf; }
 .card.picked { outline: 3px solid var(--sign); }
-.ghost { position: fixed; left: 0; top: 0; z-index: 50; margin: 0; pointer-events: none; box-shadow: 0 6px 16px #0008; }
+.ghost { position: fixed; left: 0; top: 0; z-index: 50; margin: 0; pointer-events: none; box-shadow: 0 14px 26px #0009; }
 .ghost[hidden] { display: none; }
 .empty { display: grid; place-items: center; flex: 1; height: 100%; min-height: 150px; border-radius: 5px; background: #0b1430; box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); }
 .tray-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 40px; }
@@ -157,3 +185,8 @@
 .legend i { width: 14px; height: 14px; margin-left: 8px; border-radius: 2px; }
 .legend i.tx { background: #4cc9f0; }
 @media (max-width: 1280px) { .spread { grid-template-columns: 400px minmax(0, 1fr); } }
+.report .diff { margin-top: 7px; }
+.report .diff b { color: var(--cyan); }
+.call { display: flex; align-items: center; justify-content: space-between; gap: 30px; min-height: 138px; padding: 14px 24px; }
+.call > div { display: flex; flex-direction: column; gap: 8px; max-width: 1060px; }
+.situation { font-size: 19px; line-height: 1.4; }

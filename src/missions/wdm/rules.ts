@@ -79,8 +79,12 @@ export function checkLambda(value: number | null): string | null {
 const move = (list: (number | null)[], server: number | null, card: number) =>
   list.map((c, i) => (i === server ? card : c === card ? null : c));
 
-export const placeLaser = (input: WdmInput, server: number | null, card: number): WdmInput =>
-  ({ ...input, lasers: move(input.lasers, server, card) });
+/** Laser dan filter yang tidak cocok dihitung meleset, mana pun yang dipasang lebih dulu. */
+export function placeLaser(s: WdmScenario, input: WdmInput, server: number | null, card: number): WdmInput {
+  const filter = server === null ? null : input.filters[server];
+  const missed = filter != null && input.lasers[server!] !== card && !matches(s.lasers[card]!, s.filters[filter]!);
+  return { ...input, lasers: move(input.lasers, server, card), misses: input.misses + (missed ? 1 : 0) };
+}
 
 export function placeFilter(s: WdmScenario, input: WdmInput, server: number | null, card: number): WdmInput {
   const laser = server === null ? null : input.lasers[server];

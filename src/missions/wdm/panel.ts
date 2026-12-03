@@ -32,7 +32,7 @@ export function mountPanel(host: HTMLElement, s: WdmScenario, set: (c: Partial<W
     const server = target && target !== 'rak' ? Number(target.slice(1)) : null;
     if (server !== null && target![0] !== card[0]) return;
     const i = Number(card.slice(1));
-    if (card[0] === 'l') set(placeLaser(input, server, i));
+    if (card[0] === 'l') set(placeLaser(s, input, server, i));
     else if (ready) set(placeFilter(s, input, server, i));
   });
 

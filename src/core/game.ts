@@ -1,8 +1,10 @@
 /** Alur bersama: input -> evaluate -> panel dan 3D -> laporan. Tiap misi hanya mengisi bagiannya. */
 import type { Airport } from '../scene/airport';
 import type { Stage } from '../scene/stage';
-import { el, stars } from '../ui/dom';
+import { el } from '../ui/dom';
+import { award, guide } from '../ui/motion';
 import type { MissionContext } from './mission';
+import { COMPARE } from './compare';
 import { record } from './progress';
 import type { Score } from './score';
 import { createFeedback } from './sound';
@@ -49,6 +51,8 @@ export interface Game<S, I, R extends Outcome> {
   panel(host: HTMLElement, s: S, set: (change: Partial<I>, settled?: boolean) => void): View<I, R>;
   scene(stage: Stage, airport: Airport, s: S): View<I, R>;
   report(s: S, input: I, result: R): Report;
+  /** true kalau langkah berikutnya adalah menghitung, bukan mengatur. */
+  counting(s: S, input: I, result: R): boolean;
   /** Milidetik animasi penutup sebelum laporan muncul. */
   delay?: number;
 }
@@ -76,6 +80,7 @@ export const startGame = <S, I, R extends Outcome>(game: Game<S, I, R>) => (ctx:
     const result = game.evaluate(s, input);
     panel.render(result, input);
     scene.render(result, input);
+    guide(ctx.panel, game.counting(s, input, result), result.passed);
     if (settled) feedback(result.statuses?.filter((x) => x === 'jernih' || x === 'lancar').length ?? 0, result.tone === 'bad' ? result.reason : '', result.passed);
     if (!settled || !result.passed) return;
 
@@ -87,7 +92,7 @@ export const startGame = <S, I, R extends Outcome>(game: Game<S, I, R>) => (ctx:
       skip.remove();
       closePanel();
       if (result.score!.stars === 3) fireworks(ctx.stage);
-      ctx.panel.replaceChildren(reportCard(ctx, game.code, result.score!, game.report(s, input, result), isRecord));
+      ctx.panel.replaceChildren(reportCard(ctx, game.id, game.code, result.score!, game.report(s, input, result), isRecord));
       ctx.panel.querySelector<HTMLElement>('.primary')?.focus({ preventScroll: true });
     };
     const skip = el('button', { class: 'primary skip', type: 'button', onclick: show }, 'Lihat skor');
@@ -104,12 +109,15 @@ export const startGame = <S, I, R extends Outcome>(game: Game<S, I, R>) => (ctx:
   };
 };
 
-function reportCard(ctx: MissionContext, code: string, score: Score, r: Report, isRecord: boolean): HTMLElement {
+/** Pembeda dengan teknik yang paling sering tertukar. */
+export const difference = (id: string): HTMLElement =>
+  el('p', { class: 'diff' }, el('b', {}, `Bedanya dengan ${COMPARE[id]!.other}: `), COMPARE[id]!.text);
+
+function reportCard(ctx: MissionContext, id: string, code: string, score: Score, r: Report, isRecord: boolean): HTMLElement {
   const line = (name: string, value: number, max: number) => el('div', {}, el('dt', {}, name), el('dd', {}, `${value}/${max}`));
   return el('div', { class: 'report' },
     el('section', {},
-      stars(score.stars),
-      el('p', { class: 'score' }, String(score.total), el('small', {}, isRecord ? ' poin, rekor baru' : ' poin')),
+      ...award(score, isRecord),
       el('dl', {}, line(r.main, score.main, 50), line(r.calc, score.calculation, 30), line('Tanpa petunjuk', score.independence, 20))),
     el('section', {},
       el('h2', {}, 'Hitungannya'),
@@ -118,6 +126,7 @@ function reportCard(ctx: MissionContext, code: string, score: Score, r: Report, 
     el('section', {},
       el('h2', {}, `Itulah ${code}`),
       el('p', {}, r.text),
+      difference(id),
       el('p', { class: 'note' }, r.note)),
     el('section', { class: 'actions' },
       el('button', { class: 'primary', type: 'button', onclick: () => ctx.restart() }, 'Main lagi, angka baru'),

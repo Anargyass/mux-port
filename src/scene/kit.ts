@@ -1,7 +1,7 @@
 /** Alat kecil untuk menyusun model low-poly dari kode, lalu menggabungnya menjadi satu mesh. */
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, Color, CylinderGeometry, Euler, ExtrudeGeometry, IcosahedronGeometry,
-  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, Quaternion, Shape, Vector3, type Material,
+  Matrix4, Mesh, MeshBasicMaterial, MeshLambertMaterial, PlaneGeometry, Quaternion, ShaderMaterial, Shape, Vector3, type Material,
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -63,3 +63,40 @@ export class Kit {
 /** Dipakai bersama oleh semua model, jadi tidak ikut dibuang saat pindah misi. */
 export const lit = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
 export const glow = new MeshBasicMaterial({ vertexColors: true });
+
+/** Warna sinyal yang tetap terang di malam hari, tetapi sisi-sisinya tetap terbaca sebagai benda 3D. */
+export class SignalMaterial extends MeshLambertMaterial {
+  constructor(hex: number, opacity = 1) {
+    super({ flatShading: true, transparent: true, opacity });
+    this.tint(hex);
+  }
+
+  tint(hex: number): void {
+    this.color.set(hex).multiplyScalar(0.42);
+    this.emissive.set(hex).multiplyScalar(0.62);
+  }
+}
+
+/** Tabung kaca: tepinya lebih terang daripada tengahnya. */
+export const glass = (hex: number, strength: number): ShaderMaterial => new ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { color: { value: new Color(hex) }, strength: { value: strength } },
+  vertexShader: `varying vec3 n, v;
+    void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); v = normalize(-p.xyz); gl_Position = projectionMatrix * p; }`,
+  fragmentShader: `varying vec3 n, v; uniform vec3 color; uniform float strength;
+    void main(){ float rim = 1. - abs(dot(normalize(n), normalize(v)));
+      gl_FragColor = vec4(color, strength * (.22 + .9 * rim * rim));
+      #include <colorspace_fragment>
+    }`,
+});
+
+/** Bayangan lembut di tanah, supaya benda terlihat berdiri di bandara. */
+export const shade = (width: number, depth: number): Mesh => {
+  const mesh = new Mesh(new PlaneGeometry(width, depth), new ShaderMaterial({
+    transparent: true, depthWrite: false,
+    vertexShader: 'varying vec2 k; void main(){ k = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: 'varying vec2 k; void main(){ gl_FragColor = vec4(.03, .05, .14, .5 * smoothstep(1., .25, length(k))); }',
+  }));
+  mesh.rotation.x = -Math.PI / 2;
+  return mesh;
+};
