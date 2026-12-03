@@ -1,0 +1,59 @@
+:root {
+  --night: #0e1a36; --panel: #14234a; --raised: #1c2f60; --line: #32487f; --text: #eff3fc; --muted: #a9b8dc;
+  --sign: #ffc72c; --cyan: #6fe3f5; --good: #67e0a0; --warn: #ffa552; --bad: #ff6b6b;
+  --mono: 'B612 Mono', ui-monospace, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+html { scrollbar-gutter: auto; }
+html, body { height: 100%; overflow: hidden; background: var(--night); color: var(--text); font: 15px/1.45 'B612', 'Segoe UI', sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+#app { height: 100%; display: flex; flex-direction: column; }
+#view { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+#canvas, #labels, #hud { position: absolute; inset: 0; }
+#canvas canvas { display: block; }
+#labels, #hud { pointer-events: none; }
+#labels > * { position: absolute; left: 0; top: 0; will-change: transform; }
+#hud button, #labels button, #hud .card { pointer-events: auto; }
+.fatal { display: grid; place-content: center; height: 100%; gap: 8px; text-align: center; padding: 24px; }
+
+/* Layar awal */
+.home-head { text-shadow: 0 0 14px #16244ccc, 0 1px 3px #16244c; position: absolute; left: 36px; top: 28px; max-width: 350px; }
+.home-head h1 { font-size: 46px; line-height: 1; letter-spacing: -0.5px; }
+.home-head p { margin-top: 10px; color: #dfe6f8; }
+.home-stars { position: absolute; right: 36px; top: 32px; font-weight: 700; }
+.stars { color: var(--sign); letter-spacing: 1px; }
+.stars i { color: #ffffff3d; font-style: normal; }
+
+/* Papan penunjuk taxiway */
+.sign { display: flex; align-items: stretch; padding: 3px; gap: 0; border: 0; border-radius: 5px; background: #11131a; box-shadow: 0 5px 14px #0a102566; text-align: left; transition: filter .15s; }
+.sign b { display: grid; place-items: center; width: 32px; color: var(--sign); font-size: 19px; }
+.sign > span:not(.stars) { display: block; padding: 4px 10px 5px; background: var(--sign); color: #11131a; border-radius: 3px; line-height: 1.2; white-space: nowrap; }
+.sign strong, .sign small { display: block; }
+.sign small { font-size: 12px; }
+.sign .stars { align-self: center; padding: 0 7px; font-size: 13px; }
+.sign::after { content: ''; position: absolute; left: 50%; top: 100%; width: 3px; height: 12px; margin-left: -1px; background: #11131a; }
+.sign:not(:disabled):hover { filter: brightness(1.12); }
+.sign.soon { cursor: default; }
+.sign.soon b { color: #8d98b8; }
+.sign.soon > span { background: #5a678b; color: #f1f4fc; }
+.meter { position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; background: #000c; font: 13px var(--mono); }
+
+/* Watermark kelompok: selalu di atas panel kontrol, tidak pernah di dalamnya */
+.mark { position: absolute; right: 12px; bottom: 10px; display: flex; gap: 2px; border-radius: 4px; background: #0b1430a8; font-size: 12.5px; }
+.mark button { padding: 4px 9px; border: 0; border-radius: 4px; background: none; color: #dfe6f8; }
+.mark button:hover { background: var(--line); color: #fff; }
+.mark .sound { color: var(--muted); }
+button.home-stars { padding: 4px 8px; border: 0; border-radius: 5px; background: #0b143080; }
+button.home-stars:hover { background: var(--line); }
+.team { margin: auto; padding: 24px 28px; width: min(480px, 92vw); border: 0; border-top: 4px solid var(--sign); border-radius: 6px; background: var(--panel); color: var(--text); }
+.team::backdrop { background: #0a1025a8; }
+.team h2 { font-size: 25px; line-height: 1.2; }
+.team p { margin: 5px 0 14px; color: var(--muted); }
+.team ul { margin-bottom: 18px; padding: 0; list-style: none; }
+.team li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-top: 1px solid var(--line); }
+.team li b { font-family: var(--mono); }

@@ -1,0 +1,12 @@
+node_modules/
+
+# Catatan kerja internal
+/BRIEF.md
+/RANCANGAN.md
+/ARSITEKTUR.md
+/PROGRES.md
+/diskusi/
+/qa/
+/qa-scratch/
+/cadangan/
+/docs/konsep-user.txt
